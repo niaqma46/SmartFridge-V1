@@ -1,0 +1,51 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "photoURL": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "FridgeItem": {
+      "title": "Fridge Item",
+      "description": "An item stored in the fridge",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "category": { "type": "string", "enum": ["Vegetables", "Fruits", "Meat", "Seafood", "Dairy", "Others"] },
+        "addedDate": { "type": "string", "format": "date-time" },
+        "expiryDate": { "type": "string", "format": "date-time" },
+        "storageType": { "type": "string", "enum": ["Fridge", "Freezer", "Pantry"] },
+        "imageUrl": { "type": "string" },
+        "isOpened": { "type": "boolean" },
+        "ownerId": { "type": "string" },
+        "prediction": {
+          "type": "object",
+          "properties": {
+            "status": { "type": "string" },
+            "risk": { "type": "string", "enum": ["low", "medium", "high"] },
+            "recommendation": { "type": "string" },
+            "updatedAt": { "type": "string", "format": "date-time" }
+          }
+        }
+      },
+      "required": ["name", "category", "addedDate", "expiryDate", "storageType", "ownerId"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "User directory"
+    },
+    "fridgeItems/{itemId}": {
+      "schema": "FridgeItem",
+      "description": "Collection of items in the fridge"
+    }
+  }
+}

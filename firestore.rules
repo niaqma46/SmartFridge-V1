@@ -1,0 +1,72 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isEmailVerified() {
+      return request.auth.token.email_verified == true;
+    }
+
+    // --- Validation Blueprints ---
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['email', 'createdAt']) &&
+             data.email is string && data.email.size() <= 256 &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidFridgeItem(data) {
+      return data.keys().hasAll(['name', 'category', 'addedDate', 'expiryDate', 'storageType', 'ownerId']) &&
+             data.name is string && data.name.size() <= 100 &&
+             data.category is string &&
+             data.category in ['Vegetables', 'Fruits', 'Meat', 'Seafood', 'Dairy', 'Others'] &&
+             data.storageType in ['Fridge', 'Freezer', 'Pantry'] &&
+             data.ownerId == request.auth.uid &&
+             data.addedDate is timestamp &&
+             data.expiryDate is timestamp;
+    }
+
+    // --- Rules ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isEmailVerified() && isValidUser(incoming());
+      allow update: if isOwner(userId) && isEmailVerified() && isValidUser(incoming()) && 
+                    incoming().email == existing().email; // Email is immutable
+    }
+
+    match /fridgeItems/{itemId} {
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow get: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn() && isEmailVerified() && isValidFridgeItem(incoming());
+      allow update: if isSignedIn() && isEmailVerified() && resource.data.ownerId == request.auth.uid && 
+                    isValidFridgeItem(incoming()) &&
+                    incoming().ownerId == existing().ownerId; // ownerId is immutable
+      allow delete: if isSignedIn() && isEmailVerified() && resource.data.ownerId == request.auth.uid;
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "SmartFridge Version 1",
+  "description": "AI-powered smart fridge management system to reduce food waste and manage expiry dates with freshness prediction and recipe suggestions.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": []
+}
